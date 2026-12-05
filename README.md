@@ -7,15 +7,6 @@
   Predicción de asistencia a sesiones psicológicas mediante Machine Learning y almacenamiento local con SQLite.
 </p>
 
-<p align="center">
-  ![Flutter](https://img.shields.io/badge/Flutter-Framework-02569B?style=for-the-badge&logo=flutter&logoColor=white)
-  ![Dart](https://img.shields.io/badge/Dart-Language-0175C2?style=for-the-badge&logo=dart&logoColor=white)
-  ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-  ![Machine Learning](https://img.shields.io/badge/Machine_Learning-Predictions-0D9488?style=for-the-badge)
-</p>
-
----
-
 ## 📌 Sobre el proyecto
 
 **PsicoMetrics** es una aplicación móvil diseñada para facilitar la administración de una clínica psicológica mediante herramientas de gestión y análisis predictivo.
@@ -167,17 +158,17 @@ flutter run
 
 A continuación se pueden incorporar imágenes de las principales funcionalidades de PsicoMetrics.
 
-| Inicio | Citas |
-|---|---|
-| *Agregar captura aquí* | *Agregar captura aquí* |
 
-| Riesgo ML | Gestión clínica |
-|---|---|
-| *Agregar captura aquí* | *Agregar captura aquí* |
+## 📸 Capturas de pantalla
 
-| Modelos ML | Base de datos |
-|---|---|
-| *Agregar captura aquí* | *Agregar captura aquí* |
+### 🏠 Panel principal
+![Inicio](./01_inicio_dashboard.png)
+
+### 👥 Gestión de psicólogos
+![Psicólogos](./12_psicologos_listado.png)
+
+### 🧠 Modelos de Machine Learning
+![Modelos ML](./18_modelos_ml_metricas.png)
 
 ## 👨‍💻 Equipo de desarrollo
 
