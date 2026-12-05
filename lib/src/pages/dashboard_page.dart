@@ -88,20 +88,35 @@ class _DashboardPageState extends State<DashboardPage> {
       return VistaError(mensaje: _error!, onReintentar: _cargarDashboard);
     }
 
+    final citasPorId = {for (final c in _citas) c.citaId: c};
     final citasProgramadas = _citas
         .where((c) => c.estadoCita == 'PROGRAMADA')
         .length;
-    final perdidaEsperadaTotal = _predicciones.fold<double>(
+
+    // Solo considerar la predicción más reciente por cada cita aún PROGRAMADA.
+    final prediccionesActivasPorCita = <int, PrediccionCita>{};
+    for (final p in _predicciones) {
+      final cita = citasPorId[p.citaId];
+      if (cita == null || cita.estadoCita != 'PROGRAMADA') continue;
+      final previa = prediccionesActivasPorCita[p.citaId];
+      if (previa == null || p.prediccionId > previa.prediccionId) {
+        prediccionesActivasPorCita[p.citaId] = p;
+      }
+    }
+    final prediccionesActivas = prediccionesActivasPorCita.values.toList();
+
+    final perdidaEsperadaTotal = prediccionesActivas.fold<double>(
       0.0,
       (sum, p) => sum + (p.costoEsperadoVacia ?? 0.0),
     );
-    final alertasPendientes = _intervenciones
-        .where(
-          (i) => i.estadoEnvio == 'PENDIENTE' || i.estadoEnvio == 'ENVIADO',
-        )
-        .length;
+    final alertasPendientes = _intervenciones.where((i) {
+      final cita = citasPorId[i.citaId];
+      return cita != null &&
+          cita.estadoCita == 'PROGRAMADA' &&
+          (i.estadoEnvio == 'PENDIENTE' || i.estadoEnvio == 'ENVIADO');
+    }).length;
 
-    final prioridades = [..._predicciones]
+    final prioridades = [...prediccionesActivas]
       ..sort(
         (a, b) =>
             (b.costoEsperadoVacia ?? 0).compareTo(a.costoEsperadoVacia ?? 0),
@@ -208,7 +223,7 @@ class _DashboardPageState extends State<DashboardPage> {
               KpiCard(
                 titulo: 'Pérdida Esperada',
                 valor: '\$${perdidaEsperadaTotal.toStringAsFixed(0)}',
-                subtitulo: '${_predicciones.length} predicciones ML',
+                subtitulo: '${prediccionesActivas.length} citas en seguimiento',
                 icono: Icons.trending_down_rounded,
                 color: AppTheme.danger,
               ),
@@ -317,18 +332,20 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 6),
 
           if (prioridades.isEmpty)
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(20),
+                padding: const EdgeInsets.all(20),
                 child: Text(
-                  'Aún no hay predicciones registradas.',
-                  style: TextStyle(color: AppTheme.textMuted),
+                  _predicciones.isEmpty
+                      ? 'Aún no hay predicciones registradas.'
+                      : 'Todas las citas con predicción ya fueron cerradas.',
+                  style: const TextStyle(color: AppTheme.textMuted),
                 ),
               ),
             )
           else
             ...prioridades.take(4).map((p) {
-              final cita = _citas.where((c) => c.citaId == p.citaId).firstOrNull;
+              final cita = citasPorId[p.citaId];
               final paciente = cita == null
                   ? null
                   : _pacientes

@@ -492,6 +492,11 @@ class _IntervencionesPageState extends State<IntervencionesPage> {
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final item = filtradas[index];
+                        final cita = _citas
+                            .where((c) => c.citaId == item.citaId)
+                            .firstOrNull;
+                        final citaActiva =
+                            cita == null || cita.estadoCita == 'PROGRAMADA';
                         final color = AppTheme.colorPorEstadoEnvio(
                           item.estadoEnvio,
                         );
@@ -593,14 +598,22 @@ class _IntervencionesPageState extends State<IntervencionesPage> {
                                       texto: item.estadoEnvio,
                                       color: color,
                                     ),
+                                    if (!citaActiva)
+                                      EstadoChip(
+                                        texto: 'CITA ${cita.estadoCita}',
+                                        color: AppTheme.colorPorEstadoCita(
+                                          cita.estadoCita,
+                                        ),
+                                      ),
                                     EstadoChip(
                                       texto: 'Prog: ${item.fechaProgramada}',
                                       color: AppTheme.textMuted,
                                     ),
                                   ],
                                 ),
-                                if (item.estadoEnvio == 'PENDIENTE' ||
-                                    item.estadoEnvio == 'ENVIADO') ...[
+                                if (citaActiva &&
+                                    (item.estadoEnvio == 'PENDIENTE' ||
+                                        item.estadoEnvio == 'ENVIADO')) ...[
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [

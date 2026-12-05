@@ -16,8 +16,11 @@ class PrediccionesPage extends StatefulWidget {
 }
 
 class _PrediccionesPageState extends State<PrediccionesPage> {
+  static const List<String> _filtrosEstado = ['ACTIVAS', 'CERRADAS', 'TODAS'];
+
   bool _cargando = true;
   String? _error;
+  String _filtroEstado = 'ACTIVAS';
 
   List<PrediccionCita> _predicciones = [];
   List<Cita> _citas = [];
@@ -100,8 +103,18 @@ class _PrediccionesPageState extends State<PrediccionesPage> {
     final formKey = GlobalKey<FormState>();
     final esEdicion = prediccion != null;
 
-    int citaId = prediccion?.citaId ?? _citas.first.citaId;
-    if (!_citas.any((c) => c.citaId == citaId)) citaId = _citas.first.citaId;
+    final citasOrdenadas = [..._citas]
+      ..sort((a, b) {
+        final aProg = a.estadoCita == 'PROGRAMADA' ? 0 : 1;
+        final bProg = b.estadoCita == 'PROGRAMADA' ? 0 : 1;
+        if (aProg != bProg) return aProg.compareTo(bProg);
+        return b.fechaHoraCita.compareTo(a.fechaHoraCita);
+      });
+
+    int citaId = prediccion?.citaId ?? citasOrdenadas.first.citaId;
+    if (!citasOrdenadas.any((c) => c.citaId == citaId)) {
+      citaId = citasOrdenadas.first.citaId;
+    }
 
     final modeloActivo = _modelos
         .where((m) => m.activoEnProduccion == 1)
@@ -172,7 +185,7 @@ class _PrediccionesPageState extends State<PrediccionesPage> {
                         initialValue: citaId,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'Cita *'),
-                        items: _citas
+                        items: citasOrdenadas
                             .map(
                               (c) => DropdownMenuItem(
                                 value: c.citaId,
@@ -442,152 +455,231 @@ class _PrediccionesPageState extends State<PrediccionesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: _cargando
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? VistaError(mensaje: _error!, onReintentar: _cargarTodo)
-          : _predicciones.isEmpty
-          ? const VistaVacia(
-              titulo: 'Sin predicciones ML',
-              descripcion:
-                  'Crea una predicción para estimar riesgo de inasistencia y pérdida esperada.',
-              icono: Icons.analytics_rounded,
-            )
-          : RefreshIndicator(
-              onRefresh: _cargarTodo,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                itemCount: _predicciones.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final p = _predicciones[index];
-                  final colorRiesgo = AppTheme.colorPorRiesgo(p.nivelRiesgo);
-                  final pAsist = (p.probAsistencia * 100).toStringAsFixed(0);
-                  final pNoShow =
-                      ((p.probNoAsistencia ?? (1 - p.probAsistencia)) * 100)
-                          .toStringAsFixed(0);
+    final citasPorId = {for (final c in _citas) c.citaId: c};
+    final filtradas = _predicciones.where((p) {
+      final cita = citasPorId[p.citaId];
+      final esActiva = cita?.estadoCita == 'PROGRAMADA';
+      if (_filtroEstado == 'ACTIVAS') return esActiva;
+      if (_filtroEstado == 'CERRADAS') return !esActiva;
+      return true;
+    }).toList();
 
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: colorRiesgo.withValues(
-                                  alpha: 0.14,
-                                ),
-                                child: Text(
-                                  '$pNoShow%',
-                                  style: TextStyle(
-                                    color: colorRiesgo,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Scaffold(
+      body: Column(
+        children: [
+          if (!_cargando && _error == null && _predicciones.isNotEmpty)
+            SizedBox(
+              height: 52,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                children: [
+                  for (final filtro in _filtrosEstado)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(filtro),
+                        selected: _filtroEstado == filtro,
+                        onSelected: (_) =>
+                            setState(() => _filtroEstado = filtro),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: _cargando
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? VistaError(mensaje: _error!, onReintentar: _cargarTodo)
+                : _predicciones.isEmpty
+                ? const VistaVacia(
+                    titulo: 'Sin predicciones ML',
+                    descripcion:
+                        'Crea una predicción para estimar riesgo de inasistencia y pérdida esperada.',
+                    icono: Icons.analytics_rounded,
+                  )
+                : filtradas.isEmpty
+                ? VistaVacia(
+                    titulo: _filtroEstado == 'ACTIVAS'
+                        ? 'Sin citas activas en riesgo'
+                        : 'Sin predicciones cerradas',
+                    descripcion: _filtroEstado == 'ACTIVAS'
+                        ? 'Todas las citas con predicción ya fueron cerradas. Puedes consultarlas en Cerradas o Todas.'
+                        : 'Aún no hay predicciones históricas de citas cerradas.',
+                    icono: Icons.check_circle_outline_rounded,
+                  )
+                : RefreshIndicator(
+                    onRefresh: _cargarTodo,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                      itemCount: filtradas.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final p = filtradas[index];
+                        final cita = citasPorId[p.citaId];
+                        final esActiva = cita?.estadoCita == 'PROGRAMADA';
+                        final estadoCita = cita?.estadoCita ?? 'CERRADA';
+                        final colorRiesgo = esActiva
+                            ? AppTheme.colorPorRiesgo(p.nivelRiesgo)
+                            : AppTheme.colorPorEstadoCita(estadoCita);
+                        final pAsist = (p.probAsistencia * 100).toStringAsFixed(
+                          0,
+                        );
+                        final pNoShow =
+                            ((p.probNoAsistencia ?? (1 - p.probAsistencia)) *
+                                    100)
+                                .toStringAsFixed(0);
+
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Text(
-                                      _etiquetaCita(p.citaId),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14.5,
+                                    CircleAvatar(
+                                      backgroundColor: colorRiesgo.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      child: !esActiva && estadoCita == 'ASISTIO'
+                                          ? Icon(
+                                              Icons.check_rounded,
+                                              color: colorRiesgo,
+                                              size: 20,
+                                            )
+                                          : Text(
+                                              '$pNoShow%',
+                                              style: TextStyle(
+                                                color: colorRiesgo,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 12.5,
+                                              ),
+                                            ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _etiquetaCita(p.citaId),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 14.5,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Modelo: ${_nombreModelo(p.modeloId)} · Asist: $pAsist%',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textMuted,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    Text(
-                                      'Modelo: ${_nombreModelo(p.modeloId)} · Asist: $pAsist%',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppTheme.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              PopupMenuButton<String>(
-                                onSelected: (v) {
-                                  if (v == 'editar') {
-                                    _abrirFormulario(prediccion: p);
-                                  } else if (v == 'eliminar') {
-                                    _eliminarPrediccion(p);
-                                  }
-                                },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 'editar',
-                                    child: Row(
-                                      children: [
-                                        Icon(Icons.edit_outlined, size: 18),
-                                        SizedBox(width: 8),
-                                        Text('Editar'),
-                                      ],
-                                    ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'eliminar',
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.delete_outline,
-                                          size: 18,
-                                          color: AppTheme.danger,
+                                    PopupMenuButton<String>(
+                                      onSelected: (v) {
+                                        if (v == 'editar') {
+                                          _abrirFormulario(prediccion: p);
+                                        } else if (v == 'eliminar') {
+                                          _eliminarPrediccion(p);
+                                        }
+                                      },
+                                      itemBuilder: (_) => const [
+                                        PopupMenuItem(
+                                          value: 'editar',
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.edit_outlined,
+                                                size: 18,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text('Editar'),
+                                            ],
+                                          ),
                                         ),
-                                        SizedBox(width: 8),
-                                        Text(
-                                          'Eliminar',
-                                          style: TextStyle(
-                                            color: AppTheme.danger,
+                                        PopupMenuItem(
+                                          value: 'eliminar',
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.delete_outline,
+                                                size: 18,
+                                                color: AppTheme.danger,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text(
+                                                'Eliminar',
+                                                style: TextStyle(
+                                                  color: AppTheme.danger,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],
                                     ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: LinearProgressIndicator(
+                                    value: p.probAsistencia.clamp(0.0, 1.0),
+                                    minHeight: 8,
+                                    backgroundColor: colorRiesgo.withValues(
+                                      alpha: 0.2,
+                                    ),
+                                    color: AppTheme.primary,
                                   ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              value: p.probAsistencia.clamp(0.0, 1.0),
-                              minHeight: 8,
-                              backgroundColor: colorRiesgo.withValues(
-                                alpha: 0.2,
-                              ),
-                              color: AppTheme.primary,
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: esActiva
+                                      ? [
+                                          EstadoChip(
+                                            texto:
+                                                'RIESGO ${p.nivelRiesgo ?? 'N/A'}',
+                                            color: colorRiesgo,
+                                          ),
+                                          EstadoChip(
+                                            texto:
+                                                'Pérdida esp: \$${(p.costoEsperadoVacia ?? 0).toStringAsFixed(0)}',
+                                            color: AppTheme.danger,
+                                          ),
+                                        ]
+                                      : [
+                                          EstadoChip(
+                                            texto: 'CITA $estadoCita',
+                                            color: colorRiesgo,
+                                          ),
+                                          EstadoChip(
+                                            texto:
+                                                'Predicción previa: ${p.nivelRiesgo ?? 'N/A'}',
+                                            color: AppTheme.textMuted,
+                                          ),
+                                        ],
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              EstadoChip(
-                                texto: 'RIESGO ${p.nivelRiesgo ?? 'N/A'}',
-                                color: colorRiesgo,
-                              ),
-                              EstadoChip(
-                                texto:
-                                    'Pérdida esp: \$${(p.costoEsperadoVacia ?? 0).toStringAsFixed(0)}',
-                                color: AppTheme.danger,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
-            ),
+                  ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab_predicciones',
         onPressed: () => _abrirFormulario(),

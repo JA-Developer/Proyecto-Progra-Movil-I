@@ -19,6 +19,7 @@ class _HomePageState extends State<HomePage> {
   int _subTabClinica = 0;
   int _subTabCiencia = 0;
   int _refreshKey = 0;
+  final List<int> _tabRefreshKeys = List<int>.filled(5, 0);
 
   static const List<String> _titulos = [
     'Inicio Clínico',
@@ -33,6 +34,7 @@ class _HomePageState extends State<HomePage> {
     debugPrint('Navegando a tab=$tab, subTab=$subTab');
     setState(() {
       _tabIndex = tab;
+      _tabRefreshKeys[tab]++;
       if (tab == 2) _subTabRiesgo = subTab;
       if (tab == 3) _subTabClinica = subTab;
       if (tab == 4) _subTabCiencia = subTab;
@@ -63,7 +65,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             Text(_titulos[_tabIndex]),
             const Text(
-              'Clínica Psicológica · SQLite Offline + ML',
+              'PsicoMetrics · SQLite Offline + ML',
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
@@ -89,22 +91,24 @@ class _HomePageState extends State<HomePage> {
         index: _tabIndex,
         children: [
           DashboardPage(
-            key: ValueKey('dash_$_refreshKey'),
+            key: ValueKey('dash_${_refreshKey}_${_tabRefreshKeys[0]}'),
             onNavegar: _navegarA,
           ),
-          CitasPage(key: ValueKey('citas_$_refreshKey')),
+          CitasPage(
+            key: ValueKey('citas_${_refreshKey}_${_tabRefreshKeys[1]}'),
+          ),
           RiesgoHubPage(
-            key: ValueKey('riesgo_$_refreshKey'),
+            key: ValueKey('riesgo_${_refreshKey}_${_tabRefreshKeys[2]}'),
             initialSubTab: _subTabRiesgo,
             onSubTabChanged: (i) => setState(() => _subTabRiesgo = i),
           ),
           ClinicaHubPage(
-            key: ValueKey('clinica_$_refreshKey'),
+            key: ValueKey('clinica_${_refreshKey}_${_tabRefreshKeys[3]}'),
             initialSubTab: _subTabClinica,
             onSubTabChanged: (i) => setState(() => _subTabClinica = i),
           ),
           CienciaHubPage(
-            key: ValueKey('ciencia_$_refreshKey'),
+            key: ValueKey('ciencia_${_refreshKey}_${_tabRefreshKeys[4]}'),
             initialSubTab: _subTabCiencia,
             onSubTabChanged: (i) => setState(() => _subTabCiencia = i),
           ),
@@ -112,7 +116,12 @@ class _HomePageState extends State<HomePage> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
-        onDestinationSelected: (i) => setState(() => _tabIndex = i),
+        onDestinationSelected: (i) => setState(() {
+          if (_tabIndex != i) {
+            _tabRefreshKeys[i]++;
+          }
+          _tabIndex = i;
+        }),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),

@@ -119,6 +119,16 @@ void main() {
     );
     await montarPagina(tester, const PrediccionesPage());
 
+    // La cita #4 ya está cerrada (ASISTIO), por lo que no aparece en ACTIVAS.
+    expect(find.textContaining('Asist: 12%'), findsNothing);
+
+    await tester.tap(find.text('CERRADAS'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CITA ASISTIO'), findsOneWidget);
+    expect(find.text('Predicción previa: CRITICO'), findsOneWidget);
+    expect(find.text('RIESGO CRITICO'), findsNothing);
+
     final tarjeta = find
         .ancestor(
           of: find.textContaining('Asist: 12%'),
