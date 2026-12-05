@@ -25,7 +25,7 @@ void main() {
     test('lista los pacientes sembrados en la base del APK', () async {
       final pacientes = await pacienteService.obtenerTodos();
 
-      expect(pacientes.length, 8);
+      expect(pacientes.length, 24);
       expect(
         pacientes.any((p) => p.codigoAnonimo == 'PAC-UNAH-001'),
         isTrue,
@@ -125,8 +125,8 @@ void main() {
     test('lista los psicólogos sembrados', () async {
       final psicologos = await psicologoService.obtenerTodos();
 
-      expect(psicologos.length, 4);
-      expect(psicologos.any((p) => p.rolClinico == 'SUPERVISOR'), isTrue);
+      expect(psicologos.length, 6);
+      expect(psicologos.any((p) => p.rolClinico == 'PRACTICANTE'), isTrue);
     });
 
     test('crea, actualiza y elimina un psicólogo', () async {
@@ -174,7 +174,7 @@ void main() {
         psicologoService.crear(
           Psicologo(
             psicologoId: 0,
-            codigoPsicologo: 'PSI-CLIN-01',
+            codigoPsicologo: 'PSI-PRAC-01',
             nombreCompleto: 'Duplicado',
             rolClinico: 'PRACTICANTE',
             activo: 1,
@@ -220,7 +220,7 @@ void main() {
     test('lista las citas ordenadas por fecha descendente', () async {
       final citas = await citaService.obtenerTodos();
 
-      expect(citas.length, 22);
+      expect(citas.length, 259);
       expect(
         citas.first.fechaHoraCita.compareTo(citas.last.fechaHoraCita),
         greaterThanOrEqualTo(0),
@@ -509,7 +509,7 @@ void main() {
     test('lista las predicciones con sus columnas calculadas', () async {
       final predicciones = await prediccionCitaService.obtenerTodos();
 
-      expect(predicciones.length, 5);
+      expect(predicciones.length, 6);
       expect(
         predicciones.any((p) => p.nivelRiesgo == 'CRITICO'),
         isTrue,
@@ -616,7 +616,7 @@ void main() {
     test('lista las intervenciones sembradas', () async {
       final intervenciones = await intervencionCitaService.obtenerTodos();
 
-      expect(intervenciones.length, 5);
+      expect(intervenciones.length, 6);
       expect(
         intervenciones.any((i) => i.estadoEnvio == 'PENDIENTE'),
         isTrue,
@@ -691,20 +691,20 @@ void main() {
     test('consulta la vista completa de ingeniería de variables', () async {
       final dataset = await datasetMlService.obtenerDatasetCompleto();
 
-      expect(dataset.length, 21);
+      expect(dataset.length, 259);
       expect(dataset.first.citaId, lessThan(dataset.last.citaId));
       expect(
         dataset.where((d) => d.yAsistencia != null).length,
-        greaterThan(0),
+        253,
       );
     });
 
     test('obtiene las variables de una cita o retorna nulo', () async {
-      final fila = await datasetMlService.obtenerPorCitaId(4);
+      final fila = await datasetMlService.obtenerPorCitaId(1);
       final inexistente = await datasetMlService.obtenerPorCitaId(9999);
 
       expect(fila, isNotNull);
-      expect(fila!.citaId, 4);
+      expect(fila!.citaId, 1);
       expect(fila.pacienteCodigoAnonimo, 'PAC-UNAH-001');
       expect(inexistente, isNull);
     });

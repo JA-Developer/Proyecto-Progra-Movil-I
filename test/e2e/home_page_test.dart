@@ -68,7 +68,7 @@ void main() {
     await tester.tap(find.text('Psicólogos'));
     await tester.pump();
     await esperarCarga(tester);
-    expect(find.text('Lic. Elena Banegas'), findsOneWidget);
+    expect(find.text('Iris Marcela García C.'), findsOneWidget);
 
     await tester.tap(
       find.descendant(of: barra, matching: find.text('Modelos')),
@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.text('Dataset ML (Vista)'));
     await tester.pump();
     await esperarCarga(tester);
-    expect(find.text('Todos (21)'), findsOneWidget);
+    expect(find.text('Todos (259)'), findsOneWidget);
 
     await tester.tap(
       find.descendant(of: barra, matching: find.text('Inicio')),
@@ -166,7 +166,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => intervencionCitaService.obtenerTodos(),
     ))!;
-    expect(lista.length, 5);
+    expect(lista.length, 6);
     await esperarCarga(tester);
     await tester.pump(const Duration(seconds: 5));
   });

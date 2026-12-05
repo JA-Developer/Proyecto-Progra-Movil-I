@@ -109,13 +109,13 @@ void main() {
       });
 
       var pacientes = await db.query('pacientes');
-      expect(pacientes.length, 9);
+      expect(pacientes.length, 25);
 
       await DatabaseHelper.instance.restaurarBaseDeDatos();
       final restaurada = await DatabaseHelper.instance.database;
       pacientes = await restaurada.query('pacientes');
 
-      expect(pacientes.length, 8);
+      expect(pacientes.length, 24);
       expect(
         pacientes.any((p) => p['codigo_anonimo'] == 'PAC-RESTORE-01'),
         isFalse,
@@ -134,7 +134,7 @@ void main() {
       final filas = await db.query('pacientes');
 
       expect(File(nuevaRuta).existsSync(), isTrue);
-      expect(filas.length, 8);
+      expect(filas.length, 24);
     });
 
     test('la configuración de pruebas cierra una conexión ya abierta', () async {

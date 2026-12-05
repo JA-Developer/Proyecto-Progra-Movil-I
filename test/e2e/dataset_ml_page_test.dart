@@ -19,7 +19,7 @@ void main() {
   testWidgets('lista las filas de la vista vw_dataset_ml', (tester) async {
     await montarPagina(tester, const DatasetMlPage());
 
-    expect(find.text('Todos (21)'), findsOneWidget);
+    expect(find.text('Todos (259)'), findsOneWidget);
     expect(find.text('Con Target Y'), findsOneWidget);
     expect(find.text('Futuras'), findsOneWidget);
     expect(find.text('Cita #1 · PAC-UNAH-001'), findsOneWidget);
@@ -59,7 +59,7 @@ void main() {
     expect(find.text('PENDIENTE'), findsWidgets);
     expect(find.textContaining('Y=1 ASISTIÓ'), findsNothing);
 
-    await tester.tap(find.text('Todos (21)'));
+    await tester.tap(find.text('Todos (259)'));
     await tester.pumpAndSettle();
     expect(find.text('Cita #1 · PAC-UNAH-001'), findsOneWidget);
   });

@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'clinica_seeder.dart';
+
 // Administra la base de datos SQLite local empaquetada dentro del APK.
 class DatabaseHelper {
   DatabaseHelper._();
@@ -74,6 +76,18 @@ class DatabaseHelper {
     return p.join(dir.path, _nombreArchivoDb);
   }
 
+  Future<void> _copiarAssetInicial(File archivo) async {
+    await archivo.parent.create(recursive: true);
+    final Uint8List bytes;
+    if (_bytesInicialesPruebas != null) {
+      bytes = _bytesInicialesPruebas!;
+    } else {
+      final data = await rootBundle.load(_rutaAssetDb);
+      bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    }
+    await archivo.writeAsBytes(bytes, flush: true);
+  }
+
   // Abrir BD local o copiarla desde assets en el primer arranque.
   Future<Database> _abrirBaseDeDatos() async {
     inicializarMotor();
@@ -81,22 +95,35 @@ class DatabaseHelper {
     final archivo = File(ruta);
 
     if (!archivo.existsSync()) {
-      await archivo.parent.create(recursive: true);
-      final Uint8List bytes;
-      if (_bytesInicialesPruebas != null) {
-        bytes = _bytesInicialesPruebas!;
-      } else {
-        final data = await rootBundle.load(_rutaAssetDb);
-        bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      }
-      await archivo.writeAsBytes(bytes, flush: true);
+      await _copiarAssetInicial(archivo);
       debugPrint('Base de datos SQLite copiada desde assets en: $ruta');
+    } else if (_rutaPruebas == null) {
+      // Si el dispositivo tenía una versión previa del seed, actualizarla al nuevo asset.
+      final dbCheck = await databaseFactoryFfi.openDatabase(ruta);
+      final res = await dbCheck.rawQuery('PRAGMA user_version;');
+      final versionActual = res.isNotEmpty
+          ? ((res.first['user_version'] as num?)?.toInt() ?? 0)
+          : 0;
+      await dbCheck.close();
+
+      if (versionActual < ClinicaSeeder.versionBaseSeed) {
+        for (final sufijo in const ['', '-wal', '-shm']) {
+          final f = File('$ruta$sufijo');
+          if (f.existsSync()) {
+            await f.delete();
+          }
+        }
+        await _copiarAssetInicial(archivo);
+        debugPrint(
+          'Base de datos SQLite actualizada a seed v${ClinicaSeeder.versionBaseSeed}',
+        );
+      }
     }
 
     final db = await databaseFactoryFfi.openDatabase(
       ruta,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: ClinicaSeeder.versionBaseSeed,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON;');
         },

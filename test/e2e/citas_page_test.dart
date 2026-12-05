@@ -21,18 +21,18 @@ void main() {
   testWidgets('lista las citas y aplica filtros por estado', (tester) async {
     await montarPagina(tester, const CitasPage());
 
-    expect(find.text('Valeria Nicolle Zelaya'), findsOneWidget);
-    expect(find.text('Cita: 2026-11-15 10:00:00 · \$500'), findsOneWidget);
+    expect(find.text('Paciente Anónimo 023'), findsOneWidget);
+    expect(find.text('Cita: 2026-07-18 14:00:00 · \$500'), findsOneWidget);
     expect(find.text('PROGRAMADA'), findsWidgets);
 
     await tester.tap(find.text('NO_ASISTIO').first);
     await tester.pumpAndSettle();
-    expect(find.text('Diego Alejandro Flores'), findsNothing);
+    expect(find.text('PROGRAMADA'), findsOneWidget); // Solo el chip de filtro
     expect(find.text('NO_ASISTIO'), findsWidgets);
 
     await tester.tap(find.text('TODAS'));
     await tester.pumpAndSettle();
-    expect(find.text('Valeria Nicolle Zelaya'), findsOneWidget);
+    expect(find.text('Paciente Anónimo 023'), findsOneWidget);
   });
 
   testWidgets('agenda una cita nueva con el formulario', (tester) async {
@@ -55,7 +55,7 @@ void main() {
 
     expect(find.text('Cita agendada'), findsOneWidget);
     final citas = (await tester.runAsync(() => citaService.obtenerTodos()))!;
-    expect(citas.length, 23);
+    expect(citas.length, 260);
     await terminarAnimaciones(tester);
   });
 
@@ -141,7 +141,7 @@ void main() {
 
     expect(find.text('Cita eliminada'), findsOneWidget);
     final citas = (await tester.runAsync(() => citaService.obtenerTodos()))!;
-    expect(citas.length, 21);
+    expect(citas.length, 258);
     await terminarAnimaciones(tester);
   });
 
@@ -157,7 +157,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final citas = (await tester.runAsync(() => citaService.obtenerTodos()))!;
-    expect(citas.length, 22);
+    expect(citas.length, 259);
   });
 
   testWidgets('muestra un estado vacío sin citas', (tester) async {

@@ -51,19 +51,19 @@ void main() {
     final intervenciones = await intervencionCitaService.obtenerTodos();
     final dataset = await datasetMlService.obtenerDatasetCompleto();
 
-    expect(pacientes.length, 8);
-    expect(psicologos.length, 4);
-    expect(citas.length, 22);
+    expect(pacientes.length, 24);
+    expect(psicologos.length, 6);
+    expect(citas.length, 259);
     expect(modelos.length, 4);
-    expect(predicciones.length, 5);
-    expect(intervenciones.length, 5);
-    expect(dataset.length, 21);
+    expect(predicciones.length, 6);
+    expect(intervenciones.length, 6);
+    expect(dataset.length, 259);
 
     final citasPorId = {for (final c in citas) c.citaId: c};
-    expect(citasPorId[4]?.estadoCita, 'PROGRAMADA');
-    expect(citasPorId[4]?.yAsistencia, isNull);
-    expect(citasPorId[19]?.yAsistencia, 1);
-    expect(citasPorId[22]?.yAsistencia, 0);
+    expect(citasPorId[254]?.estadoCita, 'PROGRAMADA');
+    expect(citasPorId[254]?.yAsistencia, isNull);
+    expect(citas.where((c) => c.yAsistencia == 1).length, 208);
+    expect(citas.where((c) => c.yAsistencia == 0).length, 45);
   });
 
   test('CRUD local en SQLite y columnas generadas funcionan correctamente', () async {
@@ -191,24 +191,30 @@ void main() {
     final modelos = await motorMlService.entrenarYActualizarModelos();
     final modeloActivo = modelos.firstWhere((m) => m.activoEnProduccion == 1);
 
-    final predCita4 = await motorMlService.predecirCita(
-      citaId: 4,
+    final predBajoRiesgo = await motorMlService.predecirCita(
+      citaId: 254,
       algoritmo: modeloActivo.algoritmo,
     );
-    final predCita12 = await motorMlService.predecirCita(
-      citaId: 12,
+    final predAltoRiesgo = await motorMlService.predecirCita(
+      citaId: 255,
       algoritmo: modeloActivo.algoritmo,
     );
 
-    expect(predCita4.probAsistencia, inInclusiveRange(0.02, 0.98));
-    expect(predCita12.probAsistencia, inInclusiveRange(0.02, 0.98));
-    expect(predCita4.totalEntrenamiento, greaterThanOrEqualTo(15));
-    expect(predCita4.probAsistencia, greaterThan(predCita12.probAsistencia));
+    expect(predBajoRiesgo.probAsistencia, inInclusiveRange(0.02, 0.98));
+    expect(predAltoRiesgo.probAsistencia, inInclusiveRange(0.02, 0.98));
+    expect(predBajoRiesgo.totalEntrenamiento, 253);
+    expect(
+      predBajoRiesgo.probAsistencia,
+      greaterThan(predAltoRiesgo.probAsistencia),
+    );
 
-    final features = jsonDecode(predCita4.featuresSnapshot);
+    final features = jsonDecode(predBajoRiesgo.featuresSnapshot);
     expect(features, isA<Map<String, dynamic>>());
-    expect((features as Map<String, dynamic>)['algoritmo'], modeloActivo.algoritmo);
-    expect(features['n_entrenamiento'], predCita4.totalEntrenamiento);
+    expect(
+      (features as Map<String, dynamic>)['algoritmo'],
+      modeloActivo.algoritmo,
+    );
+    expect(features['n_entrenamiento'], predBajoRiesgo.totalEntrenamiento);
   });
 
   testWidgets('App arranca offline y carga KPIs del Dashboard desde SQLite', (

@@ -134,9 +134,16 @@ void main() {
   ) async {
     await montarPagina(tester, const ModelosMlPage());
 
+    await tester.scrollUntilVisible(
+      find.text('M1_LOGREG_V1'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
     final tarjeta = find
         .ancestor(
-          of: find.text('M3_XGB_V1'),
+          of: find.text('M1_LOGREG_V1'),
           matching: find.byType(Card),
         )
         .first;

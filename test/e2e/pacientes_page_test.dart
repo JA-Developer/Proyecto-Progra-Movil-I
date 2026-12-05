@@ -22,14 +22,14 @@ void main() {
   testWidgets('muestra el listado de pacientes y permite buscar', (tester) async {
     await montarPagina(tester, const PacientesPage());
 
-    expect(find.text('Andrea Carolina Mejía'), findsOneWidget);
-    expect(find.text('PAC-UNAH-001 · Tel: +504 9912-3401'), findsOneWidget);
+    expect(find.text('Paciente Anónimo 024'), findsOneWidget);
+    expect(find.text('PAC-UNAH-024 · Tel: Sin registrar'), findsOneWidget);
     expect(find.text('Consiente recordatorios'), findsWidgets);
 
-    await tester.enterText(find.byType(TextField).first, 'Kevin');
+    await tester.enterText(find.byType(TextField).first, '008');
     await tester.pump();
-    expect(find.text('Kevin Mauricio Castillo'), findsOneWidget);
-    expect(find.text('Andrea Carolina Mejía'), findsNothing);
+    expect(find.text('Paciente Anónimo 008'), findsOneWidget);
+    expect(find.text('Paciente Anónimo 024'), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, 'no-existe');
     await tester.pump();
@@ -42,7 +42,7 @@ void main() {
     // El botón de limpiar vuelve a mostrar el catálogo completo.
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
-    expect(find.text('Andrea Carolina Mejía'), findsOneWidget);
+    expect(find.text('Paciente Anónimo 024'), findsOneWidget);
   });
 
   testWidgets('registra un paciente desde el formulario modal', (tester) async {
@@ -184,7 +184,7 @@ void main() {
     final pacientes = (await tester.runAsync(
       () => pacienteService.obtenerTodos(),
     ))!;
-    expect(pacientes.length, 8);
+    expect(pacientes.length, 24);
   });
 
   testWidgets('muestra un estado vacío cuando no hay pacientes', (tester) async {

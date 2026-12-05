@@ -22,12 +22,10 @@ void main() {
   testWidgets('muestra el catálogo con roles clínicos y estados', (tester) async {
     await montarPagina(tester, const PsicologosPage());
 
-    expect(find.text('Lic. Elena Banegas'), findsOneWidget);
-    expect(find.text('SUPERVISOR'), findsOneWidget);
-    expect(find.text('PSICOLOGO_PLANTA'), findsOneWidget);
-    expect(find.text('MAESTRANTE'), findsOneWidget);
-    expect(find.text('PRACTICANTE'), findsOneWidget);
-    expect(find.text('ACTIVO'), findsNWidgets(4));
+    expect(find.text('Iris Marcela García C.'), findsOneWidget);
+    expect(find.text('Lilian Yamileth Huezo'), findsOneWidget);
+    expect(find.text('PRACTICANTE'), findsNWidgets(6));
+    expect(find.text('ACTIVO'), findsNWidgets(6));
   });
 
   testWidgets('registra un psicólogo desde el formulario modal', (tester) async {
@@ -141,7 +139,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => psicologoService.obtenerTodos(),
     ))!;
-    expect(lista.length, 4);
+    expect(lista.length, 6);
     await terminarAnimaciones(tester);
   });
 
@@ -176,7 +174,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => psicologoService.obtenerTodos(),
     ))!;
-    expect(lista.length, 4);
+    expect(lista.length, 6);
   });
 
   testWidgets('muestra un estado vacío sin psicólogos', (tester) async {

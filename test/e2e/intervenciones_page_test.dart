@@ -21,17 +21,17 @@ void main() {
   testWidgets('lista las intervenciones y filtra por estado', (tester) async {
     await montarPagina(tester, const IntervencionesPage());
 
-    expect(find.textContaining('Cita #17 · Valeria Nicolle Zelaya'), findsOneWidget);
+    expect(find.textContaining('Cita #259 · Paciente Anónimo 023'), findsOneWidget);
     expect(find.text('PENDIENTE'), findsWidgets);
     expect(find.text('CONFIRMADO_PACIENTE'), findsWidgets);
 
     await tester.tap(find.text('PENDIENTE').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Cita #8 ·'), findsNothing);
+    expect(find.textContaining('Cita #259 ·'), findsNothing);
 
     await tester.tap(find.text('TODOS'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Cita #17'), findsOneWidget);
+    expect(find.textContaining('Cita #259'), findsOneWidget);
   });
 
   testWidgets('marca una intervención como enviada', (tester) async {
@@ -74,7 +74,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => intervencionCitaService.obtenerTodos(),
     ))!;
-    expect(lista.length, 6);
+    expect(lista.length, 7);
     await terminarAnimaciones(tester);
   });
 
@@ -125,7 +125,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => intervencionCitaService.obtenerTodos(),
     ))!;
-    expect(lista.length, 4);
+    expect(lista.length, 5);
     await terminarAnimaciones(tester);
   });
 
@@ -143,7 +143,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => intervencionCitaService.obtenerTodos(),
     ))!;
-    expect(lista.length, 5);
+    expect(lista.length, 6);
   });
 
   testWidgets('muestra un estado vacío sin intervenciones', (tester) async {

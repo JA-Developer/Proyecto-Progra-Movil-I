@@ -22,10 +22,10 @@ void main() {
   testWidgets('lista las predicciones con su nivel de riesgo', (tester) async {
     await montarPagina(tester, const PrediccionesPage());
 
-    expect(find.textContaining('Cita #4 · Andrea Carolina Mejía'), findsOneWidget);
-    expect(find.textContaining('Modelo: M3_XGB_V1'), findsWidgets);
+    expect(find.textContaining('Cita #259 · Paciente Anónimo 023'), findsOneWidget);
+    expect(find.textContaining('Modelo: M1_LOGREG_V1'), findsWidgets);
     expect(find.text('RIESGO MODERADO'), findsWidgets);
-    expect(find.text('RIESGO CRITICO'), findsOneWidget);
+    expect(find.text('RIESGO CRITICO'), findsWidgets);
     expect(find.textContaining('Pérdida esp:'), findsWidgets);
   });
 
@@ -48,7 +48,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => prediccionCitaService.obtenerTodos(),
     ))!;
-    expect(lista.length, 6);
+    expect(lista.length, 7);
     await terminarAnimaciones(tester);
   });
 
@@ -140,7 +140,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => prediccionCitaService.obtenerTodos(),
     ))!;
-    expect(lista.length, 5);
+    expect(lista.length, 6);
     await terminarAnimaciones(tester);
   });
 
@@ -163,7 +163,7 @@ void main() {
     final lista = (await tester.runAsync(
       () => prediccionCitaService.obtenerTodos(),
     ))!;
-    expect(lista.length, 4);
+    expect(lista.length, 5);
     await terminarAnimaciones(tester);
   });
 

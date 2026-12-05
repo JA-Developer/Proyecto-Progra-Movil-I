@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'clinica_seeder.dart';
+
 // Administra la base SQLite en Chrome mediante WebAssembly e IndexedDB.
 class DatabaseHelper {
   DatabaseHelper._();
@@ -84,12 +86,28 @@ class DatabaseHelper {
       final bytes = await _leerBytesIniciales();
       await factory.writeDatabaseBytes(ruta, bytes);
       debugPrint('Base de datos SQLite copiada desde assets en: $ruta');
+    } else if (_rutaPruebas == null) {
+      final dbCheck = await factory.openDatabase(ruta);
+      final res = await dbCheck.rawQuery('PRAGMA user_version;');
+      final versionActual = res.isNotEmpty
+          ? ((res.first['user_version'] as num?)?.toInt() ?? 0)
+          : 0;
+      await dbCheck.close();
+
+      if (versionActual < ClinicaSeeder.versionBaseSeed) {
+        await factory.deleteDatabase(ruta);
+        final bytes = await _leerBytesIniciales();
+        await factory.writeDatabaseBytes(ruta, bytes);
+        debugPrint(
+          'Base de datos SQLite web actualizada a seed v${ClinicaSeeder.versionBaseSeed}',
+        );
+      }
     }
 
     final db = await factory.openDatabase(
       ruta,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: ClinicaSeeder.versionBaseSeed,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON;');
         },

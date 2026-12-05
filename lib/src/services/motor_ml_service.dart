@@ -102,10 +102,12 @@ class MotorMlService {
         final trainX = <List<double>>[];
         final trainY = <int>[];
         final testX = <List<double>>[];
+        final testOrder = <int>[];
 
         for (int i = 0; i < rawX.length; i++) {
           if (testSet.contains(i)) {
             testX.add(rawX[i]);
+            testOrder.add(i);
           } else {
             trainX.add(rawX[i]);
             trainY.add(y[i]);
@@ -124,8 +126,8 @@ class MotorMlService {
           trainY: trainY,
         );
 
-        for (int k = 0; k < testIdx.length; k++) {
-          final iGlobal = testIdx[k];
+        for (int k = 0; k < testOrder.length; k++) {
+          final iGlobal = testOrder[k];
           probsOos[iGlobal] = predictor(testXEsc[k], testX[k]);
         }
       }
